@@ -1022,6 +1022,36 @@ app.post('/api/admin/applications/:id/to-group', auth, staff, (req, res) => {
   if (!sendAppCard(Number(req.params.id), true)) return res.status(404).json({ error: 'Ariza topilmadi.' });
   res.json({ ok: true });
 });
+app.post('/api/admin/products/:id/prepare-share', auth, staff, async (req, res) => {
+  try {
+    if (!bot || !process.env.BOT_TOKEN) return res.status(503).json({ error: 'Bot ulanmagan.' });
+    const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(Number(req.params.id));
+    if (!p) return res.status(404).json({ error: 'Mahsulot topilmadi.' });
+    const base = String(process.env.WEBAPP_URL || '').replace(/\/$/, '');
+    if (!/^https:\/\//i.test(base)) return res.status(500).json({ error: 'WEBAPP_URL HTTPS manzili sozlanmagan.' });
+    let images = []; try { images = JSON.parse(p.images || '[]'); } catch (_) {}
+    let photo = images[0] || p.image || '';
+    if (photo && /^\/img\/\d+$/.test(photo)) photo = base + photo;
+    else if (photo && photo.startsWith('/')) photo = base + photo;
+    const link = 'https://t.me/' + botUser + '?start=p' + p.id;
+    const monthly12 = Math.ceil(Number(p.price) * (1 + markupFor(12) / 100) / 12);
+    const caption = ['🍊 MANDARIN NASIYA', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1024);
+    const keyboard = { inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url: link }]] };
+    const result = photo && /^https:\/\//i.test(photo)
+      ? { type: 'photo', id: 'p' + p.id + '_' + Date.now(), photo_url: photo, thumbnail_url: photo, caption, reply_markup: keyboard }
+      : { type: 'article', id: 'p' + p.id + '_' + Date.now(), title: p.name, description: 'Mahsulotni ulashish', input_message_content: { message_text: caption }, reply_markup: keyboard };
+    const tg = await fetch('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/savePreparedInlineMessage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: Number(req.user.id), result, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true })
+    });
+    const data = await tg.json();
+    if (!data.ok) throw new Error(data.description || 'Telegram ulashish xatosi');
+    res.json({ id: data.result.id });
+  } catch (e) {
+    console.error('Prepare product share:', e.message);
+    res.status(502).json({ error: 'Ulashib bo‘lmadi: ' + String(e.message || e).slice(0, 180) });
+  }
+});
 app.post('/api/admin/products/:id/to-group', auth, staff, async (req, res) => {
   if (!bot) return res.status(503).json({ error: 'Bot ulanmagan.' });
   const g = String(groupId());

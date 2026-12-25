@@ -1336,7 +1336,7 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
     try {
       if (msg.chat.type !== 'private' || !adminIds().includes(String(msg.from.id))) return;
       const d = msg.document;
-      if (!/\.json$/i.test(d.file_name || '') || d.file_size > 5 * 1024 * 1024) return;
+      if (!/\.json$/i.test(d.file_name || '') || Number(d.file_size || 0) > 19 * 1024 * 1024) return;
       const data = JSON.parse(await (await fetch(await bot.getFileLink(d.file_id))).text());
       restoreBackup(data);
       bot.sendMessage(msg.chat.id, '✅ Tiklandi: ' + data.products.length + ' ta telefon, ' + data.applications.length + ' ta ariza.');

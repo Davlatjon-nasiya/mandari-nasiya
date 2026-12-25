@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS referrals(referrer_id TEXT NOT NULL, referred_id TEXT
 CREATE TABLE IF NOT EXISTS favorites(telegram_id TEXT NOT NULL, product_id INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(telegram_id, product_id));
 CREATE TABLE IF NOT EXISTS product_views(product_id INTEGER NOT NULL, telegram_id TEXT NOT NULL, viewed_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(product_id, telegram_id));
 CREATE TABLE IF NOT EXISTS support_msgs(admin_chat TEXT NOT NULL, admin_msg INTEGER NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY(admin_chat, admin_msg));
+CREATE TABLE IF NOT EXISTS support_sessions(telegram_id TEXT PRIMARY KEY, started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT CURRENT_TIMESTAMP, actor TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY AUTOINCREMENT, app_id INTEGER NOT NULL, amount INTEGER NOT NULL, paid_at TEXT DEFAULT CURRENT_TIMESTAMP, note TEXT NOT NULL DEFAULT '', taker TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS notify_me(telegram_id TEXT NOT NULL, product_id INTEGER NOT NULL, PRIMARY KEY(telegram_id, product_id));
@@ -1194,7 +1195,7 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
         try { db.prepare('INSERT OR IGNORE INTO referrals(referrer_id,referred_id) VALUES(?,?)').run(referral[1], String(msg.from.id)); } catch (_) {}
       }
       if (m && /^p\d+$/.test(m[1] || '')) return bot.sendMessage(msg.chat.id, '📱 Telefonni ko‘rish uchun tugmani bosing 👇', { reply_markup: { inline_keyboard: [[{ text: '📱 Ochish', web_app: { url: url + (url.includes('?') ? '&' : '?') + 'p=' + m[1].slice(1) } }]] } });
-      if (m && m[1] === 'support') return bot.sendMessage(msg.chat.id, '🆘 Texnik yordam\nSavolingizni shu yerga yozing (matn yoki rasm) — adminga yuboraman, javob shu chatga keladi.');
+      if (m && m[1] === 'support') { db.prepare('INSERT INTO support_sessions(telegram_id) VALUES(?) ON CONFLICT(telegram_id) DO UPDATE SET started_at=CURRENT_TIMESTAMP').run(String(msg.from.id)); return bot.sendMessage(msg.chat.id, '🆘 TEXNIK YORDAM\n\nMurojaatingizni shu chatga yozing yoki rasm yuboring. Xabaringiz operatorga tartibli ko‘rinishda yetkaziladi. Javob shu chatga keladi.\n\nBekor qilish: /cancel'); }
       await bot.sendMessage(msg.chat.id, '🍊 Mandarin Nasiya', { reply_markup: { remove_keyboard: true } });
       const inviteUrl = 'https://t.me/' + botUser + '?start=ref' + msg.from.id;
       const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent('🍊 Mandarin Nasiya — telefonlarni qulay shartlarda xarid qiling!');
@@ -1211,6 +1212,7 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
     db.prepare('UPDATE users SET ads_enabled=0 WHERE telegram_id=?').run(String(msg.from.id));
     bot.sendMessage(msg.chat.id, '🔕 Reklama xabarlari to‘xtatildi. Qayta yoqish uchun /startads buyrug‘ini yuboring.').catch(() => {});
   });
+  bot.onText(/^\/cancel(?:@\w+)?\s*$/i, msg => { if(msg.chat.type!=='private')return; db.prepare('DELETE FROM support_sessions WHERE telegram_id=?').run(String(msg.from.id)); bot.sendMessage(msg.chat.id,'✅ Texnik yordam rejimi yopildi. Qayta murojaat qilish uchun “🆘 Texnik yordam” tugmasini bosing.').catch(()=>{}); });
   bot.onText(/^\/startads(?:@\w+)?\s*$/i, msg => {
     if (msg.chat.type !== 'private') return;
     upsertUser(msg.from);
@@ -1246,12 +1248,12 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
       if (q.message) bot.editMessageText(appCard(id) + '\n✍️ ' + who, { chat_id: q.message.chat.id, message_id: q.message.message_id, disable_web_page_preview: true }).catch(() => {});
       return;
     }
-    if (q.data === 'support') { bot.answerCallbackQuery(q.id).catch(() => {}); bot.sendMessage(q.message.chat.id, '🆘 Savolingizni shu yerga yozing (matn yoki rasm) — adminga yuboraman.').catch(() => {}); }
+    if (q.data === 'support') { const uid=String(q.from.id); db.prepare('INSERT INTO support_sessions(telegram_id) VALUES(?) ON CONFLICT(telegram_id) DO UPDATE SET started_at=CURRENT_TIMESTAMP').run(uid); bot.answerCallbackQuery(q.id,{text:'Texnik yordam yoqildi'}).catch(() => {}); bot.sendMessage(q.message.chat.id, '🆘 TEXNIK YORDAM\n\nMurojaatingizni shu chatga yozing yoki rasm yuboring. Xabaringiz operatorga tartibli ko‘rinishda yetkaziladi. Javob shu chatga keladi.\n\nBekor qilish: /cancel').catch(() => {}); }
   });
   const hits = new Map();
   bot.on('message', async msg => { // texnik yordam: mijoz -> adminlar, admin REPLY -> mijoz
     try {
-      if (msg.chat.type !== 'private' || msg.web_app_data || /^\/(start|help|id)\b/.test(msg.text || '')) return;
+      if (msg.chat.type !== 'private' || msg.web_app_data || /^\/(start|help|id|cancel)\b/.test(msg.text || '')) return;
       const uid = String(msg.from.id);
       if (staffIds().includes(uid)) {
         const rt = msg.reply_to_message;
@@ -1261,17 +1263,18 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
         await bot.copyMessage(m.user_id, msg.chat.id, msg.message_id);
         return bot.sendMessage(msg.chat.id, '✅ Mijozga yuborildi.', { reply_to_message_id: msg.message_id });
       }
+      if (!db.prepare('SELECT 1 FROM support_sessions WHERE telegram_id=?').get(uid)) return;
       upsertUser(msg.from);
       const t = (hits.get(uid) || []).filter(x => Date.now() - x < 60000);
       if (t.length >= 8) return;
       t.push(Date.now()); hits.set(uid, t);
       const who = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') + (msg.from.username ? ' (@' + msg.from.username + ')' : '') + ' · ID ' + uid;
       for (const a of staffIds()) {
-        const h = await bot.sendMessage(a, '🆘 Texnik yordam\n👤 ' + who + '\n↩️ Javob berish uchun shu xabarga yoki pastdagi nusxaga REPLY qiling.');
+        const h = await bot.sendMessage(a, '🆘 TEXNIK YORDAM MUROJAATI\n━━━━━━━━━━━━━━\n👤 Mijoz: ' + who + '\n🆔 ID: ' + uid + '\n🕒 Vaqt: ' + new Date().toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'}) + '\n\n📩 Quyidagi xabarga REPLY qilib mijozga javob bering.');
         const c = await bot.copyMessage(a, msg.chat.id, msg.message_id);
         for (const mid of [h.message_id, c.message_id]) db.prepare('INSERT OR REPLACE INTO support_msgs(admin_chat,admin_msg,user_id) VALUES(?,?,?)').run(String(a), mid, uid);
       }
-      bot.sendMessage(msg.chat.id, '✅ Xabaringiz texnik yordamga yuborildi. Tez orada javob beramiz.');
+      bot.sendMessage(msg.chat.id, '✅ Murojaatingiz operatorga yuborildi. Javob shu chatga keladi.');
     } catch (e) { console.error('Support:', e.message); }
   });
   const tz = () => new Date(Date.now() + 5 * 3600 * 1000); // Toshkent vaqti (UTC+5), UTC getter'lar bilan o‘qiladi

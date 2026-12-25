@@ -1022,6 +1022,35 @@ app.post('/api/admin/applications/:id/to-group', auth, staff, (req, res) => {
   if (!sendAppCard(Number(req.params.id), true)) return res.status(404).json({ error: 'Ariza topilmadi.' });
   res.json({ ok: true });
 });
+app.post('/api/admin/products/:id/to-group', auth, staff, async (req, res) => {
+  if (!bot) return res.status(503).json({ error: 'Bot ulanmagan.' });
+  const g = String(groupId());
+  if (!g || !/^-?\d+$/.test(g)) return res.status(400).json({ error: 'Guruh ID kiritilmagan (Sozlamalar → Guruh).' });
+  const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(Number(req.params.id));
+  if (!p) return res.status(404).json({ error: 'Mahsulot topilmadi.' });
+  let images = []; try { images = JSON.parse(p.images || '[]'); } catch (_) {}
+  const photo = images[0] || p.image || '';
+  const link = 'https://t.me/' + botUser + '?start=p' + p.id;
+  const monthly12 = Math.ceil(Number(p.price) * (1 + markupFor(12) / 100) / 12);
+  const caption = ['🍊 MANDARIN NASIYA', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1000);
+  const opts = { caption, reply_markup: { inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url: link }]] } };
+  try {
+    if (photo && /^\/img\/\d+$/.test(photo)) {
+      const row = db.prepare('SELECT data FROM images WHERE id=?').get(Number(photo.split('/').pop()));
+      if (!row) throw new Error('Mahsulot rasmi bazadan topilmadi.');
+      await bot.sendPhoto(g, Buffer.from(row.data, 'base64'), opts, { filename: 'mandarin-product.jpg', contentType: 'image/jpeg' });
+    } else if (photo && /^https:\/\//i.test(photo)) {
+      await bot.sendPhoto(g, photo, opts);
+    } else {
+      await bot.sendMessage(g, caption + '\n\n🖼 Rasm biriktirilmagan.', { reply_markup: opts.reply_markup, disable_web_page_preview: true });
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Product to group:', e.message);
+    res.status(502).json({ error: 'Guruhga yuborilmadi: ' + String(e.message || e).slice(0, 180) });
+  }
+});
+
 const broadcastJobs = new Map();
 app.post('/api/admin/broadcast/product', auth, admin, async (req,res)=>{
   if(!bot)return res.status(503).json({error:'Bot ulanmagan.'});

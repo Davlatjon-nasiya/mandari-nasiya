@@ -177,19 +177,40 @@ function attachBot(b) {
 
 const groups = new Map(); // albom (bir nechta rasm) postlarini yig‘ish
 async function addOrderButton(chatId, messageId, productId) {
-  if (!bot) return;
+  if (!bot) return false;
   try {
     if (!botUsername) botUsername = (await bot.getMe()).username || '';
-    if (!botUsername) return;
+    if (!botUsername) throw new Error('Bot username topilmadi');
     const url = 'https://t.me/' + botUsername + '?start=p' + productId;
-    await bot.editMessageReplyMarkup(
-      { inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url }]] },
-      { chat_id: chatId, message_id: messageId }
-    );
-    return true;
-  } catch (e) { console.error('Order button:', e.message); return false; }
-}
+    const reply_markup = {
+      inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url }]]
+    };
 
+    // Avval mahsulot postining o‘ziga tugma biriktiramiz.
+    try {
+      await bot.editMessageReplyMarkup(reply_markup, {
+        chat_id: chatId,
+        message_id: messageId
+      });
+      return true;
+    } catch (editError) {
+      console.error('Kanal postiga tugma biriktirish xatosi:', editError.message);
+    }
+
+    // Tahrirlash huquqi bo‘lmasa, mahsulot postiga javob sifatida
+    // alohida tugmali xabar yuboramiz.
+    await bot.sendMessage(chatId, '🛍 Buyurtma berish uchun quyidagi tugmani bosing:', {
+      reply_markup,
+      reply_to_message_id: messageId,
+      allow_sending_without_reply: true,
+      disable_web_page_preview: true
+    });
+    return true;
+  } catch (e) {
+    console.error('Order button:', e.message);
+    return false;
+  }
+}
 function onPost(m, edited) {
   try {
     const cid = String(m.chat.id);

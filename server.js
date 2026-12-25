@@ -77,6 +77,7 @@ for (const [t, c, d] of [['products', 'variants', "TEXT NOT NULL DEFAULT '[]'"],
   if (!colsOf(t).includes(c)) db.exec('ALTER TABLE ' + t + ' ADD COLUMN ' + c + ' ' + d);
 if (!colsOf('users').includes('ads_enabled')) db.exec('ALTER TABLE users ADD COLUMN ads_enabled INTEGER NOT NULL DEFAULT 1');
 db.exec("CREATE TABLE IF NOT EXISTS marketing_sends(telegram_id TEXT NOT NULL, send_date TEXT NOT NULL, slot TEXT NOT NULL, product_id INTEGER NOT NULL, sent_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(telegram_id,send_date,slot))");
+db.exec("CREATE TABLE IF NOT EXISTS app_visits(telegram_id TEXT NOT NULL, visit_date TEXT NOT NULL, visited_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(telegram_id,visit_date))");
 
 const getBranches = () => getSetting('branches').split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => ({ name: x[0], address: x[1] || '', phone: x[2] || '' }));
 const getBanners = () => { try { return JSON.parse(getSetting('banners', '[]')); } catch (_) { return []; } };
@@ -572,7 +573,12 @@ app.get('/api/catalog', async (_, res) => {
 app.get('/api/me', (req, res) => {
   const user = verifyTelegram(req.get('X-Telegram-Init-Data'));
   if (!user) return res.status(401).json({ error: 'Telegram ichidan ilovani oching.' });
-  res.json({ id: user.id, name: user.first_name || '', admin: [...staffIds(), ...cashierIds()].includes(String(user.id)), role: adminIds().includes(String(user.id)) ? 'admin' : staffIds().includes(String(user.id)) ? 'manager' : cashierIds().includes(String(user.id)) ? 'cashier' : '' });
+  const uid = String(user.id);
+  const visitDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  db.prepare('INSERT INTO users(telegram_id,name,username) VALUES(?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET name=excluded.name, username=excluded.username')
+    .run(uid, String(user.first_name || '').slice(0, 80), String(user.username || '').slice(0, 40));
+  db.prepare('INSERT INTO app_visits(telegram_id,visit_date) VALUES(?,?) ON CONFLICT(telegram_id,visit_date) DO UPDATE SET visited_at=CURRENT_TIMESTAMP').run(uid, visitDate);
+  res.json({ id: user.id, name: user.first_name || '', admin: [...staffIds(), ...cashierIds()].includes(uid), role: adminIds().includes(uid) ? 'admin' : staffIds().includes(uid) ? 'manager' : cashierIds().includes(uid) ? 'cashier' : '' });
 });
 
 const promoFor = code => {
@@ -971,7 +977,14 @@ app.get('/api/admin/stats', auth, admin, (req, res) => {
   const monthly = [];
   for (let i = 5; i >= 0; i--) { const d = new Date(Date.now() + 5 * 3600 * 1000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); monthly.push({ m, sum: db.prepare('SELECT COALESCE(SUM(amount),0) s FROM payments WHERE substr(paid_at,1,7)=?').get(m).s }); }
   const c = db.prepare("SELECT SUM(status IN ('approved','preparing','shipping','delivered')) ok, SUM(status='rejected') no FROM applications").get(), ok = c.ok || 0, no = c.no || 0;
-  res.json({ paid: db.prepare('SELECT COALESCE(SUM(amount),0) s FROM payments').get().s, outstanding, overdue, rate: ok + no ? Math.round(ok * 100 / (ok + no)) : 0, monthly, top: db.prepare('SELECT p.name, COUNT(*) c FROM applications a JOIN products p ON p.id=a.product_id GROUP BY a.product_id ORDER BY c DESC LIMIT 5').all() });
+  const visitors = {
+    total: db.prepare('SELECT COUNT(DISTINCT telegram_id) n FROM app_visits').get().n,
+    today: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date=date('now','+5 hours')").get().n,
+    week: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date>=date('now','+5 hours','-6 days') AND visit_date<=date('now','+5 hours')").get().n,
+    month: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date>=date('now','+5 hours','-29 days') AND visit_date<=date('now','+5 hours')").get().n,
+    registered: db.prepare('SELECT COUNT(*) n FROM users').get().n
+  };
+  res.json({ paid: db.prepare('SELECT COALESCE(SUM(amount),0) s FROM payments').get().s, outstanding, overdue, rate: ok + no ? Math.round(ok * 100 / (ok + no)) : 0, monthly, top: db.prepare('SELECT p.name, COUNT(*) c FROM applications a JOIN products p ON p.id=a.product_id GROUP BY a.product_id ORDER BY c DESC LIMIT 5').all(), visitors });
 });
 app.post('/api/notify/:id', auth, (req, res) => {
   if (req.authType !== 'telegram') return res.status(403).json({ error: 'Faqat Telegram ichida.' });

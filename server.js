@@ -54,6 +54,7 @@ db.exec('CREATE TABLE IF NOT EXISTS images(id INTEGER PRIMARY KEY AUTOINCREMENT,
 db.exec("CREATE TABLE IF NOT EXISTS staff_users(telegram_id TEXT PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', added_at TEXT DEFAULT CURRENT_TIMESTAMP)");
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(telegram_id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', username TEXT NOT NULL DEFAULT '', last_remind TEXT NOT NULL DEFAULT '', blocked INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS referrals(referrer_id TEXT NOT NULL, referred_id TEXT NOT NULL UNIQUE, created_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(referrer_id,referred_id));
 CREATE TABLE IF NOT EXISTS favorites(telegram_id TEXT NOT NULL, product_id INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(telegram_id, product_id));
 CREATE TABLE IF NOT EXISTS product_views(product_id INTEGER NOT NULL, telegram_id TEXT NOT NULL, viewed_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(product_id, telegram_id));
 CREATE TABLE IF NOT EXISTS support_msgs(admin_chat TEXT NOT NULL, admin_msg INTEGER NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY(admin_chat, admin_msg));
@@ -984,7 +985,9 @@ app.get('/api/admin/stats', auth, admin, (req, res) => {
     today: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date=date('now','+5 hours')").get().n,
     week: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date>=date('now','+5 hours','-6 days') AND visit_date<=date('now','+5 hours')").get().n,
     month: db.prepare("SELECT COUNT(DISTINCT telegram_id) n FROM app_visits WHERE visit_date>=date('now','+5 hours','-29 days') AND visit_date<=date('now','+5 hours')").get().n,
-    registered: db.prepare('SELECT COUNT(*) n FROM users').get().n
+    registered: db.prepare('SELECT COUNT(*) n FROM users').get().n,
+    referrals: db.prepare('SELECT COUNT(*) n FROM referrals').get().n,
+    referralLeaders: db.prepare('SELECT r.referrer_id id, u.name, u.username, COUNT(*) invited FROM referrals r LEFT JOIN users u ON u.telegram_id=r.referrer_id GROUP BY r.referrer_id ORDER BY invited DESC LIMIT 10').all()
   };
   res.json({ paid: db.prepare('SELECT COALESCE(SUM(amount),0) s FROM payments').get().s, outstanding, overdue, rate: ok + no ? Math.round(ok * 100 / (ok + no)) : 0, monthly, top: db.prepare('SELECT p.name, COUNT(*) c FROM applications a JOIN products p ON p.id=a.product_id GROUP BY a.product_id ORDER BY c DESC LIMIT 5').all(), visitors });
 });
@@ -1185,11 +1188,19 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
   bot.onText(/\/start(?:\s+(\w+))?/, async (msg, m) => {
     try {
       upsertUser(msg.from);
+      const payload = m && m[1] || '';
+      const referral = /^ref(\\d+)$/.exec(payload);
+      if (referral && referral[1] !== String(msg.from.id)) {
+        try { db.prepare('INSERT OR IGNORE INTO referrals(referrer_id,referred_id) VALUES(?,?)').run(referral[1], String(msg.from.id)); } catch (_) {}
+      }
       if (m && /^p\d+$/.test(m[1] || '')) return bot.sendMessage(msg.chat.id, '📱 Telefonni ko‘rish uchun tugmani bosing 👇', { reply_markup: { inline_keyboard: [[{ text: '📱 Ochish', web_app: { url: url + (url.includes('?') ? '&' : '?') + 'p=' + m[1].slice(1) } }]] } });
       if (m && m[1] === 'support') return bot.sendMessage(msg.chat.id, '🆘 Texnik yordam\nSavolingizni shu yerga yozing (matn yoki rasm) — adminga yuboraman, javob shu chatga keladi.');
       await bot.sendMessage(msg.chat.id, '🍊 Mandarin Nasiya', { reply_markup: { remove_keyboard: true } });
-      await bot.sendMessage(msg.chat.id, 'Telefonlarni ko‘ring, oylik to‘lovni hisoblang va ariza yuboring.', {
-        reply_markup: { inline_keyboard: [[{ text: '📱 Ilovani ochish', web_app: { url } }], [{ text: '🆘 Texnik yordam', callback_data: 'support' }]] }
+      const inviteUrl = 'https://t.me/' + botUser + '?start=ref' + msg.from.id;
+      const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent('🍊 Mandarin Nasiya — telefonlarni qulay shartlarda xarid qiling!');
+      const invited = db.prepare('SELECT COUNT(*) n FROM referrals WHERE referrer_id=?').get(String(msg.from.id)).n;
+      await bot.sendMessage(msg.chat.id, 'Telefonlarni ko‘ring, oylik to‘lovni hisoblang va ariza yuboring.\\n\\n🎁 Do‘stlaringizni taklif qiling! Taklif qilganlaringiz: ' + invited, {
+        reply_markup: { inline_keyboard: [[{ text: '📱 Ilovani ochish', web_app: { url } }], [{ text: '🎁 Do‘stni taklif qilish', url: shareUrl }], [{ text: '🆘 Texnik yordam', callback_data: 'support' }]] }
       });
       if (adminIds().includes(String(msg.from.id))) bot.sendMessage(msg.chat.id, '👨‍💼 Admin: mijoz yozsa xabar shu yerga keladi. Javob berish uchun xabarga REPLY qiling — javob mijozga yetadi.');
     } catch (e) { console.error('/start:', e.message); }

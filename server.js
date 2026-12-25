@@ -281,6 +281,7 @@ function makeContract(a) {
   });
 }
 async function sendContract(id, extraTo, onlyIfNew) {
+  if (process.env.CONTRACT_SENDING_ENABLED !== 'true') return false;
   if (!bot || !PDFDocument) return false;
   const a = db.prepare('SELECT a.*, p.name pname FROM applications a LEFT JOIN products p ON p.id=a.product_id WHERE a.id=?').get(id);
   if (!a || a.pay_type !== 'installment' || (onlyIfNew && a.contract_sent)) return false;
@@ -926,6 +927,7 @@ app.post('/api/admin/export', auth, staff, async (req, res) => {
 });
 app.get('/api/admin/audit', auth, admin, (req, res) => res.json(db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()));
 app.post('/api/admin/applications/:id/contract', auth, staff, async (req, res) => {
+  if (process.env.CONTRACT_SENDING_ENABLED !== 'true') return res.status(503).json({ error: 'Shartnoma yuborish vaqtincha o‘chirilgan.' });
   if (!PDFDocument) return res.status(503).json({ error: 'PDF moduli (pdfkit) o‘rnatilmagan. package.json ni yangilab, qayta deploy qiling.' });
   if (!bot) return res.status(503).json({ error: 'Bot ulanmagan.' });
   res.json({ ok: await sendContract(Number(req.params.id), req.authType === 'telegram' ? req.user.id : adminIds()[0]) });
@@ -995,6 +997,7 @@ app.post('/api/notify/:id', auth, (req, res) => {
 });
 const cReq = new Map();
 app.post('/api/applications/:id/contract', auth, async (req, res) => {
+  if (process.env.CONTRACT_SENDING_ENABLED !== 'true') return res.status(503).json({ error: 'Shartnoma yuborish vaqtincha o‘chirilgan.' });
   if (req.authType !== 'telegram') return res.status(403).json({ error: 'Faqat Telegram ichida.' });
   const id = Number(req.params.id), a = db.prepare('SELECT * FROM applications WHERE id=? AND telegram_id=?').get(id, String(req.user.id));
   if (!a || a.pay_type !== 'installment' || !TAKEN.includes(a.status)) return res.status(404).json({ error: 'Shartnoma topilmadi (ariza hali tasdiqlanmagan).' });

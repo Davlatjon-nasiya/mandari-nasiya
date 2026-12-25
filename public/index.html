@@ -1,5 +1,28 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b1020"><title>Mandarin Nasiya</title>
+<script>
+/* Independent startup guard: hide the splash even if the main app script fails. */
+(function(){
+  function releaseSplash(){
+    var splash=document.getElementById('splash');
+    if(!splash)return;
+    splash.classList.add('out');
+    setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},650);
+  }
+  window.addEventListener('load',function(){setTimeout(releaseSplash,2200)},{once:true});
+  setTimeout(releaseSplash,6500);
+  window.addEventListener('error',function(){
+    setTimeout(function(){
+      var msg=document.getElementById('msg');
+      if(msg&&!document.getElementById('splash'))msg.textContent='Ilova yuklanishida xatolik. Telegramni yopib, qayta oching.';
+    },7000);
+  });
+  window.addEventListener('unhandledrejection',function(){
+    var msg=document.getElementById('msg');
+    if(msg)msg.textContent='Server bilan aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.';
+  });
+})();
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#0b1020;--c:#141c33;--c2:#1c2644;--b:#2a3556;--t:#f4f6ff;--m:#9fb0cf;--a:#ff8a1f;--a2:#ffb347}

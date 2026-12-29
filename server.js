@@ -111,7 +111,7 @@ async function refreshFeaturedAd(product) {
     const apiKey=process.env.GEMINI_API_KEY;
     if (apiKey) {
       const model=process.env.GEMINI_MODEL||'gemini-3.8-flash';
-      const prompt='Mandarin Nasiya telefon do‘koni uchun reklama sarlavhasi yoz. Mahsulot: '+product.name+'. Narx: '+Number(product.price).toLocaleString('uz-UZ')+' so‘m. O‘zbek tilida 4–8 so‘z, jozibali, lekin yolg‘on chegirma yoki kafolat va’da qilma. Faqat sarlavhani qaytar.';
+      const prompt='KALIBR MOBILE telefon do‘koni uchun reklama sarlavhasi yoz. Mahsulot: '+product.name+'. Narx: '+Number(product.price).toLocaleString('uz-UZ')+' so‘m. O‘zbek tilida 4–8 so‘z, jozibali, lekin yolg‘on chegirma yoki kafolat va’da qilma. Faqat sarlavhani qaytar.';
       const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
         method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
         body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:40}}),
@@ -258,7 +258,7 @@ function makeContract(a) {
     doc.on('data', c => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
     const M = n => asc(Number(n).toLocaleString('ru-RU').replace(/\s/g, ' ') + " so'm"), now = new Date(Date.now() + 5 * 3600 * 1000);
     const d2 = d => ('0' + d.getUTCDate()).slice(-2) + '.' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '.' + d.getUTCFullYear();
-    const co = asc(getSetting('company') || 'Mandarin Nasiya'), price = a.total + a.down;
+    const co = asc(getSetting('company') || 'KALIBR MOBILE'), price = a.total + a.down;
     doc.font('Helvetica-Bold').fontSize(16).text('NASIYA SHARTNOMASI № ' + a.id, { align: 'center' }).moveDown(0.3);
     doc.font('Helvetica').fontSize(10).text('Sana: ' + d2(now), { align: 'center' }).moveDown();
     doc.fontSize(11).font('Helvetica-Bold').text('1. Tomonlar').font('Helvetica');
@@ -380,7 +380,7 @@ const restoreBackup = db.transaction(data => {
 async function sendBackup() {
   if (!bot || !adminIds().length) return false;
   const buf = Buffer.from(makeBackup());
-  const name = 'mandarin-zaxira-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  const name = 'kalibr-mobile-zaxira-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
   let ok = false;
   for (const id of adminIds()) {
     try {
@@ -499,7 +499,7 @@ app.post('/api/ai-chat', auth, async (req, res) => {
       return { id:p.id, name:p.name, price:p.price, stock:p.stock, category:p.category, variants:variants.map(v=>({name:v.name,price:v.price,stock:v.stock})) };
     });
     const context = {
-      store:'Mandarin Nasiya, O‘zbekiston',
+      store:'KALIBR MOBILE, O‘zbekiston',
       products,
       installment_months: TERMS,
       markups_percent: markupsMap(),
@@ -508,7 +508,7 @@ app.post('/api/ai-chat', auth, async (req, res) => {
       branches:getBranches()
     };
     const prompt = [
-      'Sen Mandarin Nasiya telefon do‘konining ilova ichidagi sotuv maslahatchisisan. Faqat o‘zbek tilida, sodda, qisqa va muloyim javob ber.',
+      'Sen KALIBR MOBILE telefon do‘konining ilova ichidagi sotuv maslahatchisisan. Faqat o‘zbek tilida, sodda, qisqa va muloyim javob ber.',
       'Faqat berilgan JSON bazadagi mahsulot, narx, qoldiq, muddat, ustama va do‘kon ma’lumotlariga tayangan holda javob ber. Narxlarni so‘mda formatla. Nasiya oylik to‘lovini narx*(1+ustama/100)/oy formulasi bilan hisobla, taxminiy bo‘lsa shunday de.',
       'Bazadan topilmagan model/narx, aksiya, kafolat, yetkazish sharti yoki mavjudlikni o‘ylab topma. Javob aniq bo‘lmasa yoki shikoyat, qaytarish, to‘lov, shaxsiy ma’lumot, operator so‘ralsa, human=true qil va mijozga operatorga yo‘naltirayotganingni ayt.',
       'Mijozdan pasport, karta raqami, SMS-kod yoki maxfiy ma’lumot so‘rama. Faqat kerakli bitta aniqlashtiruvchi savol ber.',
@@ -878,8 +878,8 @@ app.post('/api/admin/settings', auth, admin, (req, res) => {
   }
   const text = (k, max) => { if (b[k] !== undefined) setSetting(k, String(b[k]).trim().slice(0, max)); };
   if (b.contact_telegram !== undefined && !/^@?[A-Za-z0-9_]{0,32}$/.test(String(b.contact_telegram).trim()))
-    return res.status(400).json({ error: 'Telegram username noto‘g‘ri (masalan @mandarin_nasiya).' });
-  if (b.contact_instagram !== undefined && !/^@?[A-Za-z0-9_.]{0,31}$/.test(String(b.contact_instagram).trim())) return res.status(400).json({ error: 'Instagram username noto‘g‘ri (masalan @mandarin_nasiya).' });
+    return res.status(400).json({ error: 'Telegram username noto‘g‘ri (masalan @username).' });
+  if (b.contact_instagram !== undefined && !/^@?[A-Za-z0-9_.]{0,31}$/.test(String(b.contact_instagram).trim())) return res.status(400).json({ error: 'Instagram username noto‘g‘ri (masalan @username).' });
   text('contact_instagram', 32); text('contact_phone', 30); text('contact_telegram', 33); text('contact_address', 200); text('contact_hours', 100); text('promo', 200); text('info_installment', 1500); text('info_delivery', 1500); text('info_about', 1500); text('promos', 1500); text('branches', 1000); text('company', 200);
   res.json({ ok: true, repriced });
 });
@@ -1042,7 +1042,7 @@ app.post('/api/admin/products/:id/prepare-share', auth, staff, async (req, res) 
     else if (photo && photo.startsWith('/')) photo = base + photo;
     const link = 'https://t.me/' + botUser + '?start=p' + p.id;
     const monthly12 = Math.ceil(Number(p.price) * (1 + markupFor(12) / 100) / 12);
-    const caption = ['🍊 MANDARIN NASIYA', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1024);
+    const caption = ['📱 KALIBR MOBILE', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1024);
     const keyboard = { inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url: link }]] };
     const result = photo && /^https:\/\//i.test(photo)
       ? { type: 'photo', id: 'p' + p.id + '_' + Date.now(), photo_url: photo, thumbnail_url: photo, caption, reply_markup: keyboard }
@@ -1069,13 +1069,13 @@ app.post('/api/admin/products/:id/to-group', auth, staff, async (req, res) => {
   const photo = images[0] || p.image || '';
   const link = 'https://t.me/' + botUser + '?start=p' + p.id;
   const monthly12 = Math.ceil(Number(p.price) * (1 + markupFor(12) / 100) / 12);
-  const caption = ['🍊 MANDARIN NASIYA', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1000);
+  const caption = ['📱 KALIBR MOBILE', '', '📱 ' + p.name, '💵 Naqd narxi: ' + Number(p.price).toLocaleString('uz-UZ') + ' so‘m', '💳 12 oyga: ' + monthly12.toLocaleString('uz-UZ') + ' so‘mdan / oyiga', '', '📦 Mavjud: ' + Number(p.stock) + ' dona', '', 'Buyurtma berish uchun quyidagi tugmani bosing.'].join('\n').slice(0, 1000);
   const opts = { caption, reply_markup: { inline_keyboard: [[{ text: '🛒 Sotib olish / Buyurtma berish', url: link }]] } };
   try {
     if (photo && /^\/img\/\d+$/.test(photo)) {
       const row = db.prepare('SELECT data FROM images WHERE id=?').get(Number(photo.split('/').pop()));
       if (!row) throw new Error('Mahsulot rasmi bazadan topilmadi.');
-      await bot.sendPhoto(g, Buffer.from(row.data, 'base64'), opts, { filename: 'mandarin-product.jpg', contentType: 'image/jpeg' });
+      await bot.sendPhoto(g, Buffer.from(row.data, 'base64'), opts, { filename: 'kalibr-mobile-product.jpg', contentType: 'image/jpeg' });
     } else if (photo && /^https:\/\//i.test(photo)) {
       await bot.sendPhoto(g, photo, opts);
     } else {
@@ -1104,7 +1104,7 @@ app.post('/api/admin/broadcast/product', auth, admin, async (req,res)=>{
     let images=[];try{images=JSON.parse(p.images||'[]')}catch(_){}
     const photo=images[0]||p.image||'';
     const monthly12=Math.ceil(Number(p.price)*(1+markupFor(12)/100)/12);
-    const caption=['🍊 MANDARIN NASIYA','', '📱 Mahsulot: '+p.name, '💵 Naqd narxi: '+Number(p.price).toLocaleString('uz-UZ')+' so‘m', '💳 12 oyga: '+monthly12.toLocaleString('uz-UZ')+' so‘mdan / oyiga', '', '📦 Mavjud: '+Number(p.stock)+' dona', '🚚 Yetkazib berish mavjud', '', 'Buyurtma berish va boshqa muddatlarni ko‘rish uchun quyidagi tugmani bosing.', '', 'Reklama xabarlarini to‘xtatish: /stopads'].join('\n');
+    const caption=['📱 KALIBR MOBILE','', '📱 Mahsulot: '+p.name, '💵 Naqd narxi: '+Number(p.price).toLocaleString('uz-UZ')+' so‘m', '💳 12 oyga: '+monthly12.toLocaleString('uz-UZ')+' so‘mdan / oyiga', '', '📦 Mavjud: '+Number(p.stock)+' dona', '🚚 Yetkazib berish mavjud', '', 'Buyurtma berish va boshqa muddatlarni ko‘rish uchun quyidagi tugmani bosing.', '', 'Reklama xabarlarini to‘xtatish: /stopads'].join('\n');
     const link='https://t.me/'+botUser+'?start=p'+p.id;
     for(const uid of targets){
       try{
@@ -1138,7 +1138,7 @@ app.post('/api/admin/group-test', auth, admin, async (req, res) => {
   if (!bot) return res.status(503).json({ error: 'Bot ulanmagan.' });
   const g = String(groupId());
   if (!/^-?\d{5,20}$/.test(g)) return res.status(400).json({ error: 'Avval guruh ID ni kiriting va saqlang.' });
-  try { await bot.sendMessage(g, '✅ Mandarin Nasiya: guruh ulandi. Endi yangi arizalar shu yerga tushadi.'); res.json({ ok: true }); }
+  try { await bot.sendMessage(g, '✅ KALIBR MOBILE: guruh ulandi. Endi yangi arizalar shu yerga tushadi.'); res.json({ ok: true }); }
   catch (e) { res.status(400).json({ error: 'Guruhga yuborib bo‘lmadi. Botni guruhga qo‘shib, admin qiling va ID ni tekshiring. (' + e.message + ')' }); }
 });
 
@@ -1174,7 +1174,7 @@ app.use((err, req, res, next) => { // noto‘g‘ri JSON va h.k.
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, '0.0.0.0', () => console.log('Mandarin Mini App ready on port ' + port));
+app.listen(port, '0.0.0.0', () => console.log('KALIBR MOBILE Mini App ready on port ' + port));
 
 if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.startsWith('https://')) {
   const TelegramBot = require('node-telegram-bot-api');
@@ -1196,9 +1196,9 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
       }
       if (m && /^p\d+$/.test(m[1] || '')) return bot.sendMessage(msg.chat.id, '📱 Telefonni ko‘rish uchun tugmani bosing 👇', { reply_markup: { inline_keyboard: [[{ text: '📱 Ochish', web_app: { url: url + (url.includes('?') ? '&' : '?') + 'p=' + m[1].slice(1) } }]] } });
       if (m && m[1] === 'support') { db.prepare('INSERT INTO support_sessions(telegram_id) VALUES(?) ON CONFLICT(telegram_id) DO UPDATE SET started_at=CURRENT_TIMESTAMP').run(String(msg.from.id)); return bot.sendMessage(msg.chat.id, '🆘 TEXNIK YORDAM\n\nMurojaatingizni shu chatga yozing yoki rasm yuboring. Xabaringiz operatorga tartibli ko‘rinishda yetkaziladi. Javob shu chatga keladi.\n\nBekor qilish: /cancel'); }
-      await bot.sendMessage(msg.chat.id, '🍊 Mandarin Nasiya', { reply_markup: { remove_keyboard: true } });
+      await bot.sendMessage(msg.chat.id, '📱 KALIBR MOBILE', { reply_markup: { remove_keyboard: true } });
       const inviteUrl = 'https://t.me/' + botUser + '?start=ref' + msg.from.id;
-      const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent('🍊 Mandarin Nasiya — telefonlarni qulay shartlarda xarid qiling!');
+      const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent('📱 KALIBR MOBILE — telefonlarni qulay shartlarda xarid qiling!');
       const invited = db.prepare('SELECT COUNT(*) n FROM referrals WHERE referrer_id=?').get(String(msg.from.id)).n;
       await bot.sendMessage(msg.chat.id, 'Telefonlarni ko‘ring, oylik to‘lovni hisoblang va ariza yuboring.\\n\\n🎁 Do‘stlaringizni taklif qiling! Taklif qilganlaringiz: ' + invited, {
         reply_markup: { inline_keyboard: [[{ text: '📱 Ilovani ochish', web_app: { url } }], [{ text: '🎁 Do‘stni taklif qilish', url: shareUrl }], [{ text: '🆘 Texnik yordam', callback_data: 'support' }]] }
@@ -1317,7 +1317,7 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL && process.env.WEBAPP_URL.st
         let images=[];try{images=JSON.parse(p.images||'[]')}catch(_){}
         const photo=images[0]||p.image||'',link='https://t.me/'+botUser+'?start=p'+p.id;
         const monthly12=Math.ceil(Number(p.price)*(1+markupFor(12)/100)/12);
-        const caption=['🍊 MANDARIN NASIYA','', '📱 Siz ko‘rgan mahsulot: '+p.name, '💵 Naqd narxi: '+Number(p.price).toLocaleString('uz-UZ')+' so‘m', '💳 12 oyga: '+monthly12.toLocaleString('uz-UZ')+' so‘mdan / oyiga', '', '📦 Mavjud: '+Number(p.stock)+' dona', '🚚 Yetkazib berish mavjud', '', 'Batafsil ma’lumot va buyurtma uchun tugmani bosing.', '', 'Reklama xabarlarini to‘xtatish: /stopads'].join('\n');
+        const caption=['📱 KALIBR MOBILE','', '📱 Siz ko‘rgan mahsulot: '+p.name, '💵 Naqd narxi: '+Number(p.price).toLocaleString('uz-UZ')+' so‘m', '💳 12 oyga: '+monthly12.toLocaleString('uz-UZ')+' so‘mdan / oyiga', '', '📦 Mavjud: '+Number(p.stock)+' dona', '🚚 Yetkazib berish mavjud', '', 'Batafsil ma’lumot va buyurtma uchun tugmani bosing.', '', 'Reklama xabarlarini to‘xtatish: /stopads'].join('\n');
         try{
           const opts={reply_markup:{inline_keyboard:[[{text:'📱 Batafsil ko‘rish',url:link}]]}};
           if(photo)await bot.sendPhoto(uid,photo,{...opts,caption:caption.slice(0,1000)});else await bot.sendMessage(uid,caption,opts);

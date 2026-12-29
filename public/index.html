@@ -167,10 +167,30 @@ body{max-width:1180px;padding:18px 24px 112px;background:#080a0d;color:#f6f7fa}
 .splash-orbit span.samsung{font-size:30px;font-style:italic;background:linear-gradient(145deg,#253d87,#101a3b);border-color:#6484ed;box-shadow:0 0 20px #4169e155}
 .splash-orbit span.redmi{font-size:15px;letter-spacing:-.5px;background:linear-gradient(145deg,#e83b2f,#77150f);border-color:#ff7669;box-shadow:0 0 20px #e83b2f66}
 .splash-orbit span.iphone-pro{background:linear-gradient(145deg,#b9a68b,#45413c);border-color:#e0c9a7}
-</style></head><body>
-<div id="splash"><div class="splash-scene"><div class="splash-orbit orbit-one"><span class="device iphone"></span></div><div class="splash-orbit orbit-two"><span class="device samsung">S</span></div><div class="splash-orbit orbit-three"><span class="device redmi">Redmi</span></div><div class="splash-orbit orbit-four"><span class="device iphone-pro">📱</span></div><div class="splash-core"><div class="splash-orange">📱</div><div class="splash-ring"></div></div></div><div class="sn">MANDARIN <em>NASIYA</em></div><div class="ss">Telefonlar olami — qulay nasiya!</div><div class="splash-loading"><i></i></div></div><div class="bg" id="bg"><i></i><i></i><i></i></div>
 
-<div class="top brand-top"><div class="brand"><div class="brand-mark">📱</div><div><h1>KALIBR MOBILE <em>Nasiya</em></h1><small>Telefonlar · Nasiya · Yetkazib berish</small></div></div><div class="top-actions"><button id="langBtn" class="sec" onclick="setLang()">🇷🇺 RU</button><button id="adminBtn" class="sec hidden" onclick="openAdmin()">👑 Admin</button></div></div>
+/* KALIBR MOBILE — Kolibri splash identity */
+#splash{background:radial-gradient(ellipse at 50% 43%,#173b39 0%,#101c27 40%,#070a12 78%)}
+#splash:before{background:#16c6a3;opacity:.2}
+#splash:after{background:radial-gradient(circle at 50% 48%,transparent 0 27%,#46e8c31a 55%,transparent 73%)}
+.splash-core{width:150px;height:130px}
+.splash-orange{position:relative;width:150px;height:130px;display:grid;place-items:center;filter:drop-shadow(0 0 22px #20d8b188);animation:birdHover 2.8s ease-in-out infinite}
+.kolibri-logo{width:100%;height:100%;overflow:visible}
+.bird-wings{transform-box:fill-box;transform-origin:50% 82%;animation:wingBeat .42s ease-in-out infinite alternate}
+.bird-glint{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff5c4;top:23px;right:23px;box-shadow:0 0 16px 5px #fff2a8;animation:glint 1.6s ease-in-out infinite}
+.splash-ring{border-color:#36d9b477;box-shadow:0 0 30px #16c6a366,inset 0 0 22px #16c6a322}
+.splash-orbit{border-color:#6ce8cf55}
+.splash-orbit span{border-color:#71e8d399;box-shadow:0 8px 24px #0009,0 0 18px #20cba544}
+#splash .sn{letter-spacing:3px;text-shadow:0 3px 24px #12d5ad55}
+#splash .sn em{color:#52e1c2}
+.splash-loading i{background:linear-gradient(90deg,#13b99b,#b8ffe9);box-shadow:0 0 12px #20d8b1}
+@keyframes wingBeat{from{transform:rotate(-16deg) scaleY(.78)}to{transform:rotate(13deg) scaleY(1.08)}}
+@keyframes birdHover{0%,100%{transform:translateY(2px) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@keyframes glint{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.35)}}
+@media(prefers-reduced-motion:reduce){.bird-wings,.splash-orange,.bird-glint,.splash-orbit,.splash-ring,.splash-loading i{animation-duration:5s!important}}
+</style></head><body>
+<div id="splash"><div class="splash-scene"><div class="splash-orbit orbit-one"><span class="device iphone"></span></div><div class="splash-orbit orbit-two"><span class="device samsung">S</span></div><div class="splash-orbit orbit-three"><span class="device redmi">Redmi</span></div><div class="splash-orbit orbit-four"><span class="device iphone-pro">📱</span></div><div class="splash-core"><div class="splash-orange"><svg class="kolibri-logo" viewBox="0 0 220 180" role="img" aria-label="Kolibri qushi"><defs><linearGradient id="birdBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1a8"/><stop offset=".42" stop-color="#ffb52e"/><stop offset="1" stop-color="#e85b18"/></linearGradient><linearGradient id="birdWing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6ef3d2"/><stop offset=".55" stop-color="#18b6a0"/><stop offset="1" stop-color="#1476a8"/></linearGradient></defs><g class="bird-wings"><path d="M105 78 Q64 8 12 18 Q39 62 91 91Z" fill="url(#birdWing)" stroke="#b8fff0" stroke-width="3"/><path d="M112 78 Q154 3 205 10 Q184 60 126 92Z" fill="url(#birdWing)" stroke="#b8fff0" stroke-width="3"/></g><path d="M91 87 Q111 55 142 76 Q159 91 140 111 Q116 128 89 104Z" fill="url(#birdBody)" stroke="#ffe6a0" stroke-width="3"/><path d="M137 80 L211 56 L149 94Z" fill="#f5f7fa" stroke="#d8e7ef" stroke-width="2"/><path d="M100 104 L45 154 L113 119Z" fill="#17b6a0" stroke="#8affdc" stroke-width="2"/><circle cx="137" cy="78" r="4" fill="#101827"/><path d="M103 89 Q117 72 134 82" fill="none" stroke="#fff3c4" stroke-width="4" stroke-linecap="round"/></svg><span class="bird-glint"></span></div><div class="splash-ring"></div></div></div><div class="sn">KALIBR <em>MOBILE</em></div><div class="ss">Telefonlar olami — qulay nasiya!</div><div class="splash-loading"><i></i></div></div><div class="bg" id="bg"><i></i><i></i><i></i></div>
+
+<div class="top brand-top"><div class="brand"><div class="brand-mark">🐦</div><div><h1>KALIBR MOBILE <em>Nasiya</em></h1><small>Telefonlar · Nasiya · Yetkazib berish</small></div></div><div class="top-actions"><button id="langBtn" class="sec" onclick="setLang()">🇷🇺 RU</button><button id="adminBtn" class="sec hidden" onclick="openAdmin()">👑 Admin</button></div></div>
 <div class="promo" id="promo">🔥 Qulay to‘lov, ishonchli xizmat!</div><div id="msg"></div>
 
 <main id="shop">

@@ -1,5 +1,5 @@
 /*
-  Mandarin Nasiya — yangilash skripti.
+  KALIBR MOBILE — yangilash skripti.
   Ishlatish (loyiha papkasida):   node patch.js
   Yoki yo'l bilan:                node patch.js server.js public/index.html
 

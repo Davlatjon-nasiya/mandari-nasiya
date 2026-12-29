@@ -1,4 +1,4 @@
-# Mandarin Nasiya — Telegram Mini App
+# KALIBR MOBILE — Telegram Mini App
 
 ## Tayyor funksiyalar
 Mijoz katalogi, nasiya hisoblash, ariza yuborish va holatini ko‘rish. Telegram orqali tekshirilgan admin panel: mahsulot qo‘shish/yashirish, ustama sozlash, ariza statusini o‘zgartirish. Narxlar so‘mda. **Bu MVP:** to‘lov shartlari taxminiy, hamkor kredit API'lari ulanmagan.

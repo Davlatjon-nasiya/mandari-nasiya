@@ -684,7 +684,7 @@ app.get('/api/admin', auth, cashier, (req, res) => {
     applications: db.prepare('SELECT a.*,p.name AS product,COALESCE(u.risky,0) AS risky FROM applications a LEFT JOIN products p ON a.product_id=p.id LEFT JOIN users u ON u.telegram_id=a.telegram_id ORDER BY a.id DESC').all().map(({ passport_enc, card_enc, ...r }) => {let items=[];try{items=r.items_json?JSON.parse(r.items_json):[]}catch(_){}return {...r,product:items.length?items.map(i=>i.name+' × '+i.qty).join(', '):r.product,items,has_secret:Boolean(card_enc),...payInfo(r)}}),
     markup: Number(getSetting('markup', '50')),
     contact: { phone: getSetting('contact_phone'), telegram: getSetting('contact_telegram'), address: getSetting('contact_address'), hours: getSetting('contact_hours'), instagram: getSetting('contact_instagram') },
-    promo: getSetting('promo'), banners: getBanners(), info: { installment: getSetting('info_installment'), delivery: getSetting('info_delivery'), about: getSetting('info_about') },
+    promo: getSetting('promo'), admin_logo: getSetting('admin_logo'), banners: getBanners(), info: { installment: getSetting('info_installment'), delivery: getSetting('info_delivery'), about: getSetting('info_about') },
     remind_days: Number(getSetting('remind_days', '3')), default_limit: Number(getSetting('default_limit', '0')), group_chat_id: groupId(), usd_rate: usdRate(), promos: getSetting('promos'), role: roleOf(req), branches_raw: getSetting('branches'), company: getSetting('company'), stats: { total: stats.total || 0, new: stats.new_ || 0, review: stats.review || 0, approved: stats.approved || 0, rejected: stats.rejected || 0 }
   });
 });
@@ -870,6 +870,7 @@ app.post('/api/admin/settings', auth, admin, (req, res) => {
     for (const t of TERMS) { const v = Number((b.markups || {})[t]); if (!Number.isFinite(v) || v < 0 || v > 300) return res.status(400).json({ error: 'Har bir muddat ustamasi 0–300% bo‘lsin.' }); o[t] = v; }
     setSetting('markups', JSON.stringify(o));
   }
+  if (b.admin_logo !== undefined) { const logo = String(b.admin_logo || '').trim(); if (logo && !validImage(logo)) return res.status(400).json({ error: 'Logo rasmi noto‘g‘ri.' }); setSetting('admin_logo', logo); }
   if (b.banners !== undefined) {
     const arr = Array.isArray(b.banners) ? b.banners.slice(0, 6) : null;
     if (!arr || !arr.every(x => x && validImage(String(x.img || '')) && (!x.link || (/^https:\/\/\S+$/i.test(String(x.link)) && String(x.link).length <= 300))))

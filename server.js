@@ -411,7 +411,7 @@ app.get('/api/admin/diagnostics', auth, admin, (req,res)=>{
   res.json({database:{configured:!!process.env.DB_PATH,path:process.env.DB_PATH||path.join(__dirname,'mandarin.db'),persistentDiskRecommended:!process.env.DB_PATH,counts},bot:{connected:!!bot,username:botUser||null},backup:{lastMessageIds:adminIds().map(id=>({admin:id,message_id:getSetting('bk_'+id)||null}))},broadcast:{activeJobs:broadcastJobs.size}});
 });
 app.get('/health', (_, res) => res.json({ ok: true }));
-app.get('/api/config', (_, res) => res.json({ webAdminEnabled: Boolean(process.env.ADMIN_PASSWORD) }));
+app.get('/api/config', (_, res) => res.json({ webAdminEnabled: Boolean(process.env.ADMIN_PASSWORD), admin_logo: getSetting('admin_logo') || '' }));
 
 // AI Trade-in: suratdan telefon modelini va tashqi holatini tahlil qilish
 app.post('/api/tradein/analyze', auth, async (req, res) => {

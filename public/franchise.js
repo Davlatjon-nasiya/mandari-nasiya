@@ -1,7 +1,7 @@
 (function(){
 var shop=document.getElementById('v-shop');if(!shop)return;
 var card=document.createElement('div');card.id='frCard';
-card.innerHTML='<div><b>Davlatjon franshizasi</b>Mandarin Nasiya do‘konini o‘z shahringizda oching.</div><button type="button">Ariza berish</button>';
+card.innerHTML='<div><b>Davlatjon franshizasi</b>KALIBR MOBILE do‘konini o‘z shahringizda oching.</div><button type="button">Ariza berish</button>';
 shop.insertBefore(card,shop.firstChild);
 card.querySelector('button').onclick=function(){
  var o=document.createElement('div');o.className='ov';

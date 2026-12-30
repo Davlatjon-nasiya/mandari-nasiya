@@ -578,4 +578,44 @@ if(oc)window.addCart=function(id){if(initData)fly(document.querySelector('.cart-
 if(of)window.fav=function(id){if(favs.indexOf(id)<0)fly(document.querySelector('#nav button:nth-child(2)'));return of.apply(this,arguments)};
 })();
 </script>
+<style id="bayram-css">
+#bayramFx{position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden}
+#bayramFx i{position:absolute;top:-30px;font-style:normal;animation:bFall linear infinite;opacity:.85}
+@keyframes bFall{to{transform:translate(30px,110vh) rotate(360deg)}}
+#bayramBar{margin:8px 0;padding:11px 14px;border-radius:14px;text-align:center;font-weight:800;color:#fff;border:1px solid #ffffff55}
+#bayramGirl{position:fixed;left:0;right:0;top:0;z-index:9998;pointer-events:none;display:flex;justify-content:space-around}
+#bayramGirl b{width:8px;height:12px;border-radius:50%;animation:bBlink 1.2s ease-in-out infinite alternate}
+@keyframes bBlink{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#bayramFx{display:none}#bayramGirl b{animation:none}}
+</style>
+<script>
+(function(){
+// kalit: [boshlanish, tugash (MMDD), matn, ikonlar, rang1, rang2]
+var H={
+yangiyil:[1220,110,'🎄 Yangi yilingiz muborak!',['❄','❅','❆','•'],'#0b5394','#b3122e'],
+vatan:[113,114,'🇺🇿 Vatan himoyachilari kuni muborak!',['⭐'],'#1b5e20','#0b5394'],
+ayollar:[307,308,'🌷 8-mart muborak!',['🌷','🌸'],'#c2185b','#7b1fa2'],
+navroz:[320,323,'🌱 Navro‘z muborak!',['🌸','🌿','🌼'],'#2e7d32','#f9a825'],
+xotira:[509,509,'🕯 Xotira va qadrlash kuni',[],'#37474f','#263238'],
+mustaqillik:[830,902,'🇺🇿 Mustaqillik bayrami muborak!',['🎉','⭐'],'#0099b5','#1eb53a'],
+ustoz:[1001,1001,'📚 Ustoz va murabbiylar kuni muborak!',['🍁','📚'],'#8d4004','#c2185b'],
+konstitutsiya:[1208,1208,'📜 Konstitutsiya kuni muborak!',['⭐'],'#0b5394','#1b5e20']};
+// Hayit sanalari har yili o‘zgaradi (2027, taxminiy)
+var HAYIT=[['2027-03-09','2027-03-11','🌙 Ramazon hayiti muborak!'],['2027-05-16','2027-05-18','🌙 Qurbon hayiti muborak!']];
+var d=new Date(),md=(d.getMonth()+1)*100+d.getDate(),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+var test=new URLSearchParams(location.search).get('bayram'),t=H[test],key=t?test:null;
+if(!t)HAYIT.forEach(function(x){if(iso>=x[0]&&iso<=x[1]){t=[0,0,x[2],['🌙','✨'],'#14532d','#a16207'];key='hayit'}});
+if(!t)for(var k in H){var a=H[k][0],b=H[k][1];if(a<=b?md>=a&&md<=b:md>=a||md<=b){t=H[k];key=k;break}}
+if(!t)return;
+var grad='linear-gradient(120deg,'+t[4]+','+t[5]+')';
+var bar=document.createElement('div');bar.id='bayramBar';bar.textContent=t[2];bar.style.background=grad;
+var mark=document.querySelector('.brand-mark'),head=mark&&(mark.closest('header')||mark.parentElement.parentElement);
+if(head)head.after(bar);else document.body.prepend(bar);
+if(t[3].length){var fx=document.createElement('div');fx.id='bayramFx';
+for(var i=0;i<28;i++){var s=document.createElement('i');s.textContent=t[3][i%t[3].length];s.style.cssText='left:'+Math.random()*100+'%;font-size:'+(10+Math.random()*14)+'px;color:#fff;animation-duration:'+(6+Math.random()*8)+'s;animation-delay:-'+Math.random()*14+'s';fx.appendChild(s)}
+document.body.appendChild(fx)}
+if(key==='yangiyil'){var g=document.createElement('div');g.id='bayramGirl';var c=['#ff4d4d','#ffd23f','#35d07f','#4aa8ff'];
+for(var j=0;j<18;j++){var l=document.createElement('b');l.style.cssText='background:'+c[j%4]+';box-shadow:0 0 8px '+c[j%4]+';animation-delay:'+(j%4)*.3+'s';g.appendChild(l)}document.body.appendChild(g)}
+})();
+</script>
 </body></html>

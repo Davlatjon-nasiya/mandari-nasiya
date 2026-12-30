@@ -271,7 +271,14 @@ body{max-width:1180px;padding:18px 24px 112px;background:#080a0d;color:#f6f7fa}
 <div id="stock" class="hidden"></div>
 <div id="apps"><div class="chips" id="afChips"></div><input id="as" placeholder="🔍 Ism yoki telefon" oninput="renderApps()"><div id="appList"></div><button class="sec" style="width:100%;margin:8px 0" onclick="exportCsv()">📊 Excel (CSV) ni Telegramga yuborish</button><button id="clrBtn" class="danger hidden" style="width:100%;margin-bottom:8px" onclick="clearRejected()">🗑 Rad etilgan arizalarni hammasini o‘chirish</button></div>
 
-<div id="broadcast" class="hidden"><div class="card"><h2>📣 Mahsulotni hammaga yuborish</h2><p class="muted">Botni avval /start qilgan, reklama xabarlariga rozilik bergan mijozlarga shaxsiy xabar yuboriladi.</p><label>Mahsulotni tanlang</label><select id="broadcastProduct"><option value="">Mahsulot tanlang</option></select><div id="broadcastPreview" class="muted" style="margin:8px 0"></div><div id="broadcastDiagnostics" class="card" style="margin:10px 0;padding:12px">Bazani tekshirish...</div><button id="broadcastBtn" style="width:100%" onclick="sendBroadcast()">📨 Tanlangan mahsulotni hammaga yuborish</button><div id="broadcastProgress" class="card hidden" style="margin-top:12px"></div></div></div>
+<div id="broadcast" class="hidden"><div class="card"><h2>📣 Mahsulotni hammaga yuborish</h2><p class="muted">Botni avval /start qilgan, reklama xabarlariga rozilik bergan mijozlarga shaxsiy xabar yuboriladi.</p><label>Mahsulotni tanlang</label><select id="broadcastProduct"><option value="">Mahsulot tanlang</option></select><div id="broadcastPreview" class="muted" style="margin:8px 0"></div><div id="broadcastDiagnostics" class="card" style="margin:10px 0;padding:12px">Bazani tekshirish...</div><button id="broadcastBtn" style="width:100%" onclick="sendBroadcast()">📨 Tanlangan mahsulotni hammaga yuborish</button><div id="broadcastProgress" class="card hidden" style="margin-top:12px"></div><hr style="margin:18px 0;border-color:var(--b)"><h2>🎄 Yangi yil aksiyasi — hammaga xabar</h2><p class="muted">Xabar faqat reklama olishga rozilik bergan mijozlarga yuboriladi.</p><textarea id="promoBroadcastText" rows="7" maxlength="3500">🎄 KALIBR MOBILE'DAN YANGI YIL AKSIYASI! 🎁
+
+Yangi yilni yangi telefon bilan kutib oling! 📱
+iPhone va Samsung telefonlari — qulay nasiya shartlari bilan.
+
+📲 Telefonlar katalogini ko‘ring, o‘zingizga mos modelni tanlang va ariza qoldiring.
+
+KALIBR MOBILE — YANGI YIL, YANGI IMKONIYATLAR! ✨</textarea><button id="promoBroadcastBtn" style="width:100%;margin-top:8px" onclick="sendPromoBroadcast()">🎄 Yangi yil aksiyasini hammaga yuborish</button><div id="promoBroadcastProgress" class="card hidden" style="margin-top:12px"></div></div></div>
 <div id="settings" class="hidden">
 <details class="card acc"><summary>💰 Muddatlar bo‘yicha ustama (%)</summary><div><div class="row"><div><label>3 oy</label><input id="m3" type="number"></div><div><label>6 oy</label><input id="m6" type="number"></div><div><label>12 oy</label><input id="m12" type="number"></div></div><div class="row"><div><label>18 oy</label><input id="m18" type="number"></div><div><label>24 oy</label><input id="m24" type="number"></div></div><button onclick="saveS('markups')" style="width:100%">Saqlash</button></div></details>
 <details class="card acc"><summary>💵 Dollar kursi</summary><div><p class="muted">Telefon narxini dollarda kiritish uchun avval kursni yozing. Kursni o‘zgartirsangiz, dollarda narx qo‘yilgan hamma telefonlarning so‘mdagi narxi o‘zi yangilanadi (1000 so‘mgacha yaxlitlanadi). Eski arizalar o‘zgarmaydi.</p><label>1 dollar necha so‘m?</label><input id="usdRate" type="number" inputmode="decimal" placeholder="Masalan: 12800"><button onclick="saveS('usd')" style="width:100%">Saqlash</button></div></details>
@@ -430,6 +437,26 @@ async function setSt(id,st){if(st==='rejected'&&!confirm('Ariza #'+id+' rad etil
 async function toGroup(id){try{await api('/api/admin/applications/'+id+'/to-group',{method:'POST'});say('📤 Ariza #'+id+' guruhga yuborildi.')}catch(e){say(e.message)}}
 function loadBroadcast(){var sel=$('broadcastProduct');if(sel&&A)sel.innerHTML='<option value="">Mahsulot tanlang</option>'+A.products.filter(function(p){return p.active&&p.stock>0}).map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' — '+money(p.price)+'</option>'}).join('');$('broadcastPreview').textContent='Yuborishdan oldin mahsulotni tanlang.';api('/api/admin/diagnostics').then(function(d){var c=d.database.counts;$('broadcastDiagnostics').innerHTML=(d.database.configured?'✅ DB_PATH sozlangan':'⚠️ DB_PATH sozlanmagan — Render diskini ulash kerak')+'<br>Telefonlar: '+c.products+' · Arizalar: '+c.applications+' · Mijozlar: '+c.users+'<br>Bot: '+(d.bot.connected?'ulangan':'ulanmagan')+' · '+(d.database.configured?'Doimiy disk yo‘lini tekshiring':'Hozirgi baza Render qayta ishga tushganda yo‘qolishi mumkin.');}).catch(function(e){$('broadcastDiagnostics').textContent='Diagnostika xatosi: '+e.message})}
 async function sendBroadcast(){var id=Number($('broadcastProduct').value);if(!id)return say('Avval mahsulot tanlang.');var p=A.products.find(function(x){return x.id===id});if(!p)return say('Mahsulot topilmadi.');if(!confirm('“'+p.name+'” mahsulotini reklama olishga rozilik bergan barcha mijozlarga yuboraymi?'))return;var btn=$('broadcastBtn');btn.disabled=true;try{var r=await api('/api/admin/broadcast/product',{method:'POST',body:JSON.stringify({product_id:id})});var box=$('broadcastProgress');box.classList.remove('hidden');box.textContent='Yuborish boshlandi: 0 / '+r.total;var done=false;while(!done){await new Promise(function(resolve){setTimeout(resolve,1500)});var st=await api('/api/admin/broadcast/'+r.job_id);box.textContent='Yuborildi: '+st.sent+' / '+st.total+' · Xatolik: '+st.failed;if(st.status==='done'||st.status==='error'){done=true;box.textContent=(st.status==='done'?'✅ Yuborish tugadi. ':'⚠️ Jarayon xato bilan tugadi. ')+'Yuborildi: '+st.sent+' · Yuborilmadi: '+st.failed+(st.last_error?'\\nSabab: '+st.last_error:'')+(st.error_samples&&st.error_samples.length?'\\nMisol: '+st.error_samples[0].reason:'');}}}catch(e){say(e.message)}finally{btn.disabled=false}}
+async function sendPromoBroadcast(){
+ var message=$('promoBroadcastText').value.trim();
+ if(message.length<3)return say('Aksiya matnini yozing.');
+ if(!confirm('Yangi yil aksiyasi reklama olishga rozilik bergan barcha mijozlarga yuborilsinmi?'))return;
+ var btn=$('promoBroadcastBtn'),box=$('promoBroadcastProgress');btn.disabled=true;box.classList.remove('hidden');box.textContent='Yuborish boshlanmoqda…';
+ try{
+  var r=await api('/api/admin/broadcast/text',{method:'POST',body:JSON.stringify({text:message})});
+  box.textContent='Yuborish boshlandi: 0 / '+r.total;
+  var done=false;
+  while(!done){
+   await new Promise(function(resolve){setTimeout(resolve,1500)});
+   var st=await api('/api/admin/broadcast/'+r.job_id);
+   box.textContent='Yuborildi: '+st.sent+' / '+st.total+' · Xatolik: '+st.failed;
+   if(st.status==='done'||st.status==='error'){
+    done=true;
+    box.textContent=(st.status==='done'?'✅ Yuborish tugadi. ':'⚠️ Jarayon xato bilan tugadi. ')+'Yuborildi: '+st.sent+' · Yuborilmadi: '+st.failed+(st.last_error?'\\nSabab: '+st.last_error:'')+(st.error_samples&&st.error_samples.length?'\\nMisol: '+st.error_samples[0].reason:'');
+   }
+  }
+ }catch(e){box.textContent='❌ '+e.message;say(e.message)}finally{btn.disabled=false}
+}
 async function testGroup(){try{await api('/api/admin/group-test',{method:'POST'});say('✅ Test xabar guruhga yuborildi.')}catch(e){say(e.message)}}
 async function refresh(t){A=await api('/api/admin');fillA();aTab(t)}
 async function addProduct(){try{var base=Number($('pp').value||0);await api('/api/admin/products',{method:'POST',body:JSON.stringify({name:$('pn').value,currency:$('cur_new').value,price:base,stock:Number($('ps').value||0),category:$('pc').value,description:$('pd').value,images:$('pi').value,variants:veGet('new',base),old_price:Number($('po').value||0),sale_until:$('pu').value})});['pn','pp','pc','pd','pi','po','pu'].forEach(function(x){$(x).value=''});$('ps').value='1';$('ve_new').innerHTML='';renderThumbs('pi');await refresh('stock');say('✅ Telefon qo‘shildi.')}catch(e){say(e.message)}}

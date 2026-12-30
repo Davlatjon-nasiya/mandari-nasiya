@@ -1130,6 +1130,40 @@ app.post('/api/admin/broadcast/product', auth, admin, async (req,res)=>{
     job.status='done';job.finished_at=Date.now();
   })().catch(e=>{job.status='error';job.error=String(e.message||e)});
 });
+app.post('/api/admin/broadcast/text', auth, admin, (req,res)=>{
+  if(!bot)return res.status(503).json({error:'Bot ulanmagan.'});
+  const message=String(req.body&&req.body.text||'').trim();
+  if(message.length<3)return res.status(400).json({error:'Xabar matni kamida 3 ta belgidan iborat bo‘lsin.'});
+  if(message.length>3500)return res.status(400).json({error:'Xabar 3500 belgidan oshmasin.'});
+  const jobId=crypto.randomBytes(8).toString('hex');
+  const targets=db.prepare('SELECT telegram_id FROM users WHERE blocked=0 AND ads_enabled=1').all().map(x=>String(x.telegram_id));
+  const job={id:jobId,type:'text',total:targets.length,sent:0,failed:0,status:'sending',created_at:Date.now()};
+  broadcastJobs.set(jobId,job);
+  res.json({ok:true,job_id:jobId,total:targets.length});
+  (async()=>{
+    const markup={inline_keyboard:[
+      [{text:'📱 Kalibr Mobile ilovasini ochish',web_app:{url:process.env.WEBAPP_URL}}],
+      [{text:'🔕 Reklama xabarlarini to‘xtatish',callback_data:'marketing:off'}]
+    ]};
+    for(const uid of targets){
+      try{
+        await bot.sendMessage(uid,message,{reply_markup:markup,disable_web_page_preview:true});
+        job.sent++;
+      }catch(e){
+        job.failed++;
+        const reason=String(e.message||e).slice(0,240);
+        job.last_error=reason;
+        job.error_samples=job.error_samples||[];
+        if(job.error_samples.length<3)job.error_samples.push({user:uid,reason});
+        if(/blocked|deactivated|chat not found|bot was blocked|user is deactivated/i.test(reason))
+          db.prepare('UPDATE users SET blocked=1 WHERE telegram_id=?').run(uid);
+        console.error('Text broadcast failed '+uid+':',reason);
+      }
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    job.status='done';job.finished_at=Date.now();
+  })().catch(e=>{job.status='error';job.error=String(e.message||e)});
+});
 app.get('/api/admin/broadcast/:jobId', auth, admin, (req,res)=>{
   const job=broadcastJobs.get(String(req.params.jobId));
   if(!job)return res.status(404).json({error:'Yuborish jarayoni topilmadi.'});

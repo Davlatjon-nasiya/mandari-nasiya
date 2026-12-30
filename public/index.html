@@ -618,4 +618,22 @@ if(key==='yangiyil'){var g=document.createElement('div');g.id='bayramGirl';var c
 for(var j=0;j<18;j++){var l=document.createElement('b');l.style.cssText='background:'+c[j%4]+';box-shadow:0 0 8px '+c[j%4]+';animation-delay:'+(j%4)*.3+'s';g.appendChild(l)}document.body.appendChild(g)}
 })();
 </script>
+<script>
+(function(){
+// Aksiya matnini shu yerdan o‘zgartiring
+var MATN='🎁 Yangi yil aksiyasi: ariza qoldiring!';
+var end=new Date(2027,0,1).getTime();
+if(Date.now()>=end)return;
+var box=document.createElement('div');
+box.style.cssText='margin:8px 0;padding:12px;border-radius:14px;text-align:center;color:#fff;font-weight:800;background:linear-gradient(120deg,#b3122e,#e8501b)';
+var a=document.createElement('div'),b=document.createElement('div');a.textContent=MATN;
+b.style.cssText='margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums';box.append(a,b);
+var bar=document.getElementById('bayramBar');if(bar)bar.after(box);else document.body.prepend(box);
+function p(n){return String(n).padStart(2,'0')}
+var id=setInterval(tick,1000);
+function tick(){var s=Math.floor((end-Date.now())/1000);if(s<=0){clearInterval(id);box.remove();return}
+var d=Math.floor(s/86400);b.textContent='Yangi yilgacha: '+(d?d+' kun ':'')+p(Math.floor(s/3600)%24)+':'+p(Math.floor(s/60)%60)+':'+p(s%60)}
+tick();
+})();
+</script>
 </body></html>
